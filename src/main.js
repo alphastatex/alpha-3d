@@ -330,30 +330,73 @@ workImages.forEach(img => {
 // давала ~10 px страницы на 1 px мыши, поэтому на hover прокручиваем кадр
 // сами — с той же скоростью, что и модалка: 10 с на всю высоту.
 const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const desktopQuery = window.matchMedia('(min-width: 901px)');
 const SCROLL_PREVIEW_SECONDS = 10;
 
 document.querySelectorAll('.work-image--scroll').forEach((img) => {
   const frame = img.closest('.work-image-wrapper');
   if (!frame) return;
 
+  let hovering = false;
+  let previewPromise = null;
+
   const currentProgress = () => {
     const value = (img.style.objectPosition || '').split(' ')[1] || '0%';
     return Math.min(1, Math.max(0, parseFloat(value) / 100 || 0));
   };
 
+  // Высокий кадр грузится только при первом hover: до этого в карточке
+  // стоит лёгкая обложка. AVIF, при ошибке — WebP.
+  const loadPreview = () => {
+    if (img.dataset.previewLoaded === 'true') return Promise.resolve(true);
+    if (previewPromise) return previewPromise;
+
+    const src = img.dataset.previewSrc;
+    if (!src) return Promise.resolve(false);
+
+    previewPromise = new Promise((resolve) => {
+      const apply = (url) => {
+        img.src = url;
+        img.dataset.previewLoaded = 'true';
+        const decoded = typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
+        decoded.then(() => resolve(true));
+      };
+
+      const probe = new Image();
+      probe.onload = () => apply(src);
+      probe.onerror = () => {
+        const fallback = img.dataset.previewFallback;
+        if (!fallback) { resolve(false); return; }
+        const fallbackProbe = new Image();
+        fallbackProbe.onload = () => apply(fallback);
+        fallbackProbe.onerror = () => resolve(false);
+        fallbackProbe.src = fallback;
+      };
+      probe.src = src;
+    });
+
+    return previewPromise;
+  };
+
   frame.addEventListener('pointerenter', (event) => {
-    if (reduceMotionQuery.matches || event.pointerType !== 'mouse') return;
+    if (reduceMotionQuery.matches || !desktopQuery.matches || event.pointerType !== 'mouse') return;
+    hovering = true;
     gsap.killTweensOf(img);
-    const progress = currentProgress();
-    if (progress >= 0.999) return;
-    gsap.to(img, {
-      objectPosition: '50% 100%',
-      duration: SCROLL_PREVIEW_SECONDS * (1 - progress),
-      ease: 'none'
+
+    loadPreview().then((ok) => {
+      if (!ok || !hovering) return;
+      const progress = currentProgress();
+      if (progress >= 0.999) return;
+      gsap.to(img, {
+        objectPosition: '50% 100%',
+        duration: SCROLL_PREVIEW_SECONDS * (1 - progress),
+        ease: 'none'
+      });
     });
   });
 
   frame.addEventListener('pointerleave', () => {
+    hovering = false;
     gsap.killTweensOf(img);
     if (reduceMotionQuery.matches) return;
     gsap.to(img, {
@@ -374,7 +417,8 @@ const projectData = {
     stack: ["Vanilla JS", "Cloudflare Workers", "Turnstile", "Telegram API"],
     link: "https://alphastatex.github.io/ombre-coffee/",
     repo: "https://github.com/alphastatex/ombre-coffee",
-    image: `${base}images/ombre.png`
+    image: `${base}images/ombre-cover.webp`,
+    preview: `${base}images/ombre-scroll.webp`
   },
   brutal: {
     title: "Brutal Style",
@@ -382,7 +426,8 @@ const projectData = {
     stack: ["HTML/CSS", "Vanilla JS", "Cloudflare Workers", "Telegram API"],
     link: "https://alphastatex.github.io/barbershop/",
     repo: "https://github.com/alphastatex/barbershop",
-    image: `${base}images/brutal.png`
+    image: `${base}images/brutal-cover.webp`,
+    preview: `${base}images/brutal-scroll.webp`
   },
   neon: {
     title: "Neon Arena",
@@ -390,7 +435,8 @@ const projectData = {
     stack: ["Vite", "Vanilla JS", "GSAP", "Canvas 2D", "Web Audio API"],
     link: "https://alphastatex.github.io/neon-arena/",
     repo: "https://github.com/alphastatex/neon-arena",
-    image: `${base}images/neon-arena-hero.png`
+    image: `${base}images/neon-cover.webp`,
+    preview: `${base}images/neon-scroll.webp`
   },
   pazz: {
     title: "PAZZ",
