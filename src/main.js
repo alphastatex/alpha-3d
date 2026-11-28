@@ -326,31 +326,41 @@ workImages.forEach(img => {
 });
 
 // --- ПРЕВЬЮ «ПРОКРУТКА САЙТА» ---
-// Высокий кадр лежит в окне 16:9; положение object-position тянется по X.
+// Высокий кадр лежит в окне 16:9 и в ~18 раз выше его. Привязка к X курсора
+// давала ~10 px страницы на 1 px мыши, поэтому на hover прокручиваем кадр
+// сами — с той же скоростью, что и модалка: 10 с на всю высоту.
 const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const SCROLL_PREVIEW_SECONDS = 10;
 
 document.querySelectorAll('.work-image--scroll').forEach((img) => {
   const frame = img.closest('.work-image-wrapper');
   if (!frame) return;
-  let raf = 0;
 
-  const apply = (progress) => {
-    img.style.objectPosition = `50% ${(progress * 100).toFixed(2)}%`;
+  const currentProgress = () => {
+    const value = (img.style.objectPosition || '').split(' ')[1] || '0%';
+    return Math.min(1, Math.max(0, parseFloat(value) / 100 || 0));
   };
 
-  frame.addEventListener('pointermove', (event) => {
-    if (reduceMotionQuery.matches || event.pointerType !== 'mouse' || event.buttons !== 0) return;
-    const rect = frame.getBoundingClientRect();
-    const progress = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+  frame.addEventListener('pointerenter', (event) => {
+    if (reduceMotionQuery.matches || event.pointerType !== 'mouse') return;
     gsap.killTweensOf(img);
-    if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => apply(progress));
+    const progress = currentProgress();
+    if (progress >= 0.999) return;
+    gsap.to(img, {
+      objectPosition: '50% 100%',
+      duration: SCROLL_PREVIEW_SECONDS * (1 - progress),
+      ease: 'none'
+    });
   });
 
   frame.addEventListener('pointerleave', () => {
-    if (raf) cancelAnimationFrame(raf);
+    gsap.killTweensOf(img);
     if (reduceMotionQuery.matches) return;
-    gsap.to(img, { objectPosition: '50% 0%', duration: 0.55, ease: 'power2.out', overwrite: true });
+    gsap.to(img, {
+      objectPosition: '50% 0%',
+      duration: 0.7,
+      ease: 'power2.out'
+    });
   });
 });
 
