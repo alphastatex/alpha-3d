@@ -30,3 +30,18 @@
 - **Кастомный курсор:** инверсионный курсор с магнетизмом на кнопках и изменением состояния при наведении на работы.
 - **Плавный скролл:** полная интеграция Lenis с анимациями GSAP ScrollTrigger.
 - **Адаптив:** полная перестройка сеток и отключение тяжелых эффектов на мобильных устройствах.
+
+## 🖼 Превью проектов
+
+- `public/images/<project>-cover.{avif,webp}` — лёгкая 16:9-обложка.
+- `public/images/<project>-scroll.{avif,webp}` — высокий кадр live-лендинга (1280 px, reduced-motion). Грузится только при первом hover.
+- В HTML: `<picture>` + `data-preview-src` / `data-preview-fallback`. Пути относительные (`images/...`), потому что Vite не переписывает data-атрибуты под base `/alpha-3d/`.
+- В `main.js`: hover-load, `object-position` 0→100% за 10 с, модалка с той же авто-прокруткой; на мобилке и при `prefers-reduced-motion` — статичная обложка.
+- Кадры снимаются Playwright (fullPage, 1280 px, reduced-motion) и сжимаются `sharp` в WebP/AVIF.
+- Legacy PNG-обложки и шаблонные ассеты Vite удалены; в `public/images` остались только используемые файлы.
+
+## 🚀 Деплой
+
+- `npm run dev` — локальная разработка, `npm run build` — сборка в `dist/`.
+- `npm run deploy` — публикация `dist` в ветку `gh-pages`.
+- В репозитории также есть `.github/workflows/deploy.yml` (запуск на push в `main`). После изменений проверяй live.
