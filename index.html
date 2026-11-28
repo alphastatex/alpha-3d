@@ -152,6 +152,28 @@
           </div>
         </div>
 
+        <!-- Slide 4 · высокая обложка, скроллится по hover -->
+        <div class="work-slide" data-project="pazz">
+          <div class="work-image-wrapper hover-work">
+            <picture>
+              <source media="(max-width: 900px)" type="image/avif" srcset="/images/pazz-cover.avif">
+              <source media="(max-width: 900px)" type="image/webp" srcset="/images/pazz-cover.webp">
+              <source media="(prefers-reduced-motion: reduce)" type="image/avif" srcset="/images/pazz-cover.avif">
+              <source media="(prefers-reduced-motion: reduce)" type="image/webp" srcset="/images/pazz-cover.webp">
+              <source type="image/avif" srcset="/images/pazz-scroll.avif">
+              <img class="work-image work-image--scroll" src="/images/pazz-scroll.webp" alt="PAZZ — прокрутка лендинга от hero до контактов" loading="lazy" decoding="async">
+            </picture>
+          </div>
+          <div class="work-info">
+            <h3>PAZZ</h3>
+            <p>2.5D scroll-кейс · Vanilla JS + GSAP</p>
+            <div class="work-actions">
+              <button class="btn-case magnetic" data-project="pazz">Смотреть кейс</button>
+              <a href="https://alphastatex.github.io/pazz/" target="_blank" class="btn-live magnetic">Live Demo ↗</a>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
 
@@ -170,7 +192,10 @@
         <h2 id="modalTitle">Название проекта</h2>
         <p id="modalDesc">Описание проекта.</p>
         <ul id="modalStack" class="modal-stack"></ul>
-        <a href="#" id="modalLink" target="_blank" class="btn-live magnetic">Открыть сайт ↗</a>
+        <div class="modal-actions">
+          <a href="#" id="modalLink" target="_blank" rel="noopener" class="btn-live magnetic">Открыть сайт ↗</a>
+          <a href="#" id="modalRepo" target="_blank" rel="noopener" class="btn-live magnetic">GitHub ↗</a>
+        </div>
       </div>
       <div class="modal-image-wrapper">
         <img id="modalImage" src="" alt="Project Preview">

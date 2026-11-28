@@ -325,6 +325,35 @@ workImages.forEach(img => {
   });
 });
 
+// --- ПРЕВЬЮ «ПРОКРУТКА САЙТА» ---
+// Высокий кадр лежит в окне 16:9; положение object-position тянется по X.
+const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+document.querySelectorAll('.work-image--scroll').forEach((img) => {
+  const frame = img.closest('.work-image-wrapper');
+  if (!frame) return;
+  let raf = 0;
+
+  const apply = (progress) => {
+    img.style.objectPosition = `50% ${(progress * 100).toFixed(2)}%`;
+  };
+
+  frame.addEventListener('pointermove', (event) => {
+    if (reduceMotionQuery.matches || event.pointerType !== 'mouse' || event.buttons !== 0) return;
+    const rect = frame.getBoundingClientRect();
+    const progress = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    gsap.killTweensOf(img);
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => apply(progress));
+  });
+
+  frame.addEventListener('pointerleave', () => {
+    if (raf) cancelAnimationFrame(raf);
+    if (reduceMotionQuery.matches) return;
+    gsap.to(img, { objectPosition: '50% 0%', duration: 0.55, ease: 'power2.out', overwrite: true });
+  });
+});
+
 // --- МОДАЛЬНОЕ ОКНО ---
 const base = import.meta.env.BASE_URL;
 
@@ -334,6 +363,7 @@ const projectData = {
     desc: "Полноценная система бронирования для кофейни с Telegram-ботом и защищённой CRM-админкой (Zero Trust).",
     stack: ["Vanilla JS", "Cloudflare Workers", "Turnstile", "Telegram API"],
     link: "https://alphastatex.github.io/ombre-coffee/",
+    repo: "https://github.com/alphastatex/ombre-coffee",
     image: `${base}images/ombre.png`
   },
   brutal: {
@@ -341,6 +371,7 @@ const projectData = {
     desc: "Бруталистичный лендинг с 12 мастерами, Telegram Mini App и защитой форм от спама.",
     stack: ["HTML/CSS", "Vanilla JS", "Cloudflare Workers", "Telegram API"],
     link: "https://alphastatex.github.io/barbershop/",
+    repo: "https://github.com/alphastatex/barbershop",
     image: `${base}images/brutal.png`
   },
   neon: {
@@ -348,13 +379,35 @@ const projectData = {
     desc: "Продающий лендинг киберспортивного клуба. Премиум-интерактив на Vite + Vanilla JS: Canvas 2D частицы, Web Audio API, кастомный курсор.",
     stack: ["Vite", "Vanilla JS", "GSAP", "Canvas 2D", "Web Audio API"],
     link: "https://alphastatex.github.io/neon-arena/",
+    repo: "https://github.com/alphastatex/neon-arena",
     image: `${base}images/neon-arena-hero.png`
+  },
+  pazz: {
+    title: "PAZZ",
+    desc: "Демо-кейс вымышленного мебельного бренда: editorial-сетка, каталог на 8 позиций и 2.5D-сцена шип-паза на CSS/GSAP. В превью — прокрутка живого лендинга.",
+    stack: ["Vanilla JS", "GSAP", "ScrollTrigger", "CSS 2.5D", "Lighthouse"],
+    link: "https://alphastatex.github.io/pazz/",
+    repo: "https://github.com/alphastatex/pazz",
+    image: `${base}images/pazz-cover.webp`,
+    preview: `${base}images/pazz-scroll.webp`
   }
 };
 
 const modal = document.getElementById('projectModal');
 const modalClose = document.getElementById('modalClose');
+const modalImage = document.getElementById('modalImage');
+const modalRepo = document.getElementById('modalRepo');
 const btnsCase = document.querySelectorAll('.btn-case');
+
+let modalPreviewTween = null;
+
+function stopModalPreview() {
+  if (modalPreviewTween) {
+    modalPreviewTween.kill();
+    modalPreviewTween = null;
+  }
+  modalImage.style.objectPosition = '50% 0%';
+}
 
 function openModal(id) {
   const data = projectData[id];
@@ -363,8 +416,19 @@ function openModal(id) {
   document.getElementById('modalTitle').textContent = data.title;
   document.getElementById('modalDesc').textContent = data.desc;
   document.getElementById('modalLink').href = data.link;
-  document.getElementById('modalImage').src = data.image;
-  
+
+  modalRepo.href = data.repo || '#';
+  modalRepo.style.display = data.repo ? '' : 'none';
+
+  stopModalPreview();
+
+  const canScrollPreview = Boolean(data.preview) &&
+    window.matchMedia('(min-width: 901px)').matches &&
+    !reduceMotionQuery.matches;
+
+  modalImage.src = canScrollPreview ? data.preview : data.image;
+  modalImage.alt = canScrollPreview ? `${data.title} — прокрутка сайта` : data.title;
+
   const stackUl = document.getElementById('modalStack');
   stackUl.innerHTML = '';
   data.stack.forEach(item => {
@@ -375,6 +439,14 @@ function openModal(id) {
 
   modal.classList.add('active');
   lenis.stop();
+
+  if (canScrollPreview) {
+    modalPreviewTween = gsap.fromTo(
+      modalImage,
+      { objectPosition: '50% 0%' },
+      { objectPosition: '50% 100%', duration: 10, ease: 'none', delay: 0.5 }
+    );
+  }
 }
 
 btnsCase.forEach(btn => {
@@ -384,12 +456,14 @@ btnsCase.forEach(btn => {
 });
 
 modalClose.addEventListener('click', () => {
+  stopModalPreview();
   modal.classList.remove('active');
   lenis.start();
 });
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && modal.classList.contains('active')) {
+    stopModalPreview();
     modal.classList.remove('active');
     lenis.start();
   }
