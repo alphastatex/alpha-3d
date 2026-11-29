@@ -24,3 +24,12 @@ dist-ssr
 *.sw?
 # Личные заметки
 PORTFOLIO_CONTEXT.md
+
+# Env
+.env
+.env.*
+.dev.vars
+
+# Общие команды и агенты _ai (junction)
+.kilo/command/
+.kilo/agent/
