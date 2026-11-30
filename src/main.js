@@ -446,6 +446,15 @@ const projectData = {
     repo: "https://github.com/alphastatex/pazz",
     image: `${base}images/pazz-cover.webp`,
     preview: `${base}images/pazz-scroll.webp`
+  },
+  "form-space": {
+    title: "FORM & SPACE",
+    desc: "Портфолио-кейс вымышленного архитектурного бюро: MPA на Vite + Three.js, WebGL-hero со scroll-орбитой и fallback, RU/EN, WebP/AVIF на сборке, page transitions и интерактивный SVG-план. Изображения — концепт-визуализации.",
+    stack: ["Vite", "Three.js", "Vanilla JS", "WebGL", "i18n RU/EN", "WebP/AVIF"],
+    link: "https://alphastatex.github.io/form-space/",
+    repo: "https://github.com/alphastatex/form-space",
+    image: `${base}images/form-space-cover.webp`,
+    preview: `${base}images/form-space-scroll.webp`
   }
 };
 
