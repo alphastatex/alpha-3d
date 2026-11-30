@@ -326,12 +326,32 @@ workImages.forEach(img => {
 });
 
 // --- ПРЕВЬЮ «ПРОКРУТКА САЙТА» ---
-// Высокий кадр лежит в окне 16:9 и в ~18 раз выше его. Привязка к X курсора
-// давала ~10 px страницы на 1 px мыши, поэтому на hover прокручиваем кадр
-// сами — с той же скоростью, что и модалка: 10 с на всю высоту.
+// Высокий кадр лежит в окне 16:9. Скриншоты разной высоты, поэтому задаём
+// общую скорость в px/сек, а не фиксированное время: иначе короткие превью
+// листаются заметно медленнее длинных. Скорость одинакова для hover и модалки.
 const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const desktopQuery = window.matchMedia('(min-width: 901px)');
-const SCROLL_PREVIEW_SECONDS = 10;
+const SCROLL_PREVIEW_PX_PER_SECOND = 500;
+const FALLBACK_PREVIEW_SECONDS = 10;
+
+// object-fit: cover — кадр масштабируется по большей стороне контейнера.
+// object-position Y в процентах проходит путь «отрисованная высота − окно».
+function previewScrollDistance(img) {
+  const frame = img.closest('.work-image-wrapper, .modal-image-wrapper');
+  if (!frame) return 0;
+  const frameW = frame.clientWidth;
+  const frameH = frame.clientHeight;
+  const naturalW = img.naturalWidth;
+  const naturalH = img.naturalHeight;
+  if (!frameW || !frameH || !naturalW || !naturalH) return 0;
+  const scale = Math.max(frameW / naturalW, frameH / naturalH);
+  return Math.max(0, naturalH * scale - frameH);
+}
+
+function previewDuration(img) {
+  const distance = previewScrollDistance(img);
+  return distance ? distance / SCROLL_PREVIEW_PX_PER_SECOND : FALLBACK_PREVIEW_SECONDS;
+}
 
 document.querySelectorAll('.work-image--scroll').forEach((img) => {
   const frame = img.closest('.work-image-wrapper');
@@ -389,7 +409,7 @@ document.querySelectorAll('.work-image--scroll').forEach((img) => {
       if (progress >= 0.999) return;
       gsap.to(img, {
         objectPosition: '50% 100%',
-        duration: SCROLL_PREVIEW_SECONDS * (1 - progress),
+        duration: previewDuration(img) * (1 - progress),
         ease: 'none'
       });
     });
@@ -471,6 +491,7 @@ function stopModalPreview() {
     modalPreviewTween.kill();
     modalPreviewTween = null;
   }
+  modalImage.onload = null;
   modalImage.style.objectPosition = '50% 0%';
 }
 
@@ -506,11 +527,24 @@ function openModal(id) {
   lenis.stop();
 
   if (canScrollPreview) {
-    modalPreviewTween = gsap.fromTo(
-      modalImage,
-      { objectPosition: '50% 0%' },
-      { objectPosition: '50% 100%', duration: 10, ease: 'none', delay: 0.5 }
-    );
+    const playModalPreview = () => {
+      if (!modal.classList.contains('active')) return;
+      if (modalPreviewTween) {
+        modalPreviewTween.kill();
+        modalPreviewTween = null;
+      }
+      modalPreviewTween = gsap.fromTo(
+        modalImage,
+        { objectPosition: '50% 0%' },
+        { objectPosition: '50% 100%', duration: previewDuration(modalImage), ease: 'none', delay: 0.5 }
+      );
+    };
+
+    if (modalImage.complete && modalImage.naturalWidth) {
+      playModalPreview();
+    } else {
+      modalImage.onload = playModalPreview;
+    }
   }
 }
 
